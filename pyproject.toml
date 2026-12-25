@@ -1,0 +1,43 @@
+[project]
+name = "pokemon-master"
+version = "0.1.0"
+description = "Pokémon Champions VGC static ground-truth database, data cleaning, and strategy codebase"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "duckdb>=1.1.0",
+    "httpx>=0.27.0",
+    "polars>=1.0.0",
+    "pyarrow>=18.0.0",
+    "pydantic>=2.9.0",
+    "rich>=13.9.0",
+    "typer>=0.12.0",
+]
+
+[project.scripts]
+pm = "pokemon_master.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pokemon_master"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

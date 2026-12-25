@@ -1,0 +1,13 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local raw downloads and generated DuckDB files
+data/raw/
+data/*.duckdb
+data/*.duckdb.wal
+data/clean/
+data/gold/
