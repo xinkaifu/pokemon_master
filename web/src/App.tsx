@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
+import { ItemsTab } from './components/ItemsTab'
+import { MovesTab } from './components/MovesTab'
 import rawBundle from './data/champions_dex.json'
 import type { ChampionsDexBundle, MoveEntry, NatureEntry, SpeciesEntry, StatKey } from './types'
 import {
@@ -59,6 +61,8 @@ export default function App() {
     }
   })
 
+  const [activeTab, setActiveTab] = useState<'pokemon' | 'moves' | 'items'>('pokemon')
+  const [selectedMoveTabId, setSelectedMoveTabId] = useState<string>('tailwind')
   const [selectedId, setSelectedId] = useState<string>('garchompmegaz')
   const [recentIds, setRecentIds] = useState<string[]>(() => {
     try {
@@ -291,117 +295,181 @@ export default function App() {
             </div>
           </div>
 
-          <div className="search-wrap" ref={searchWrapRef}>
-            <div className="search-input-row">
-              <span className="search-icon" aria-hidden="true">
-                ⌕
-              </span>
-              <input
-                ref={searchInputRef}
-                id="pokemon-search-input"
-                type="text"
-                className="search-input"
-                value={query}
-                placeholder="搜中文 / 拼音 / 英文（如 烈咬、lyls、pdjj）"
-                onFocus={() => setDropdownOpen(true)}
-                onChange={(e) => {
-                  setQuery(e.target.value)
-                  setDropdownOpen(true)
-                  setHighlightIdx(0)
-                }}
-                onKeyDown={(e) => {
-                  if (!dropdownOpen || searchResults.length === 0) return
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault()
-                    setHighlightIdx((i) => Math.min(i + 1, searchResults.length - 1))
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault()
-                    setHighlightIdx((i) => Math.max(i - 1, 0))
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault()
-                    const target = searchResults[highlightIdx] ?? searchResults[0]
-                    if (target) selectSpecies(target.id)
-                  }
-                }}
-              />
-              {query ? (
-                <button
-                  type="button"
-                  className="search-clear"
-                  aria-label="清空搜索"
-                  onClick={() => {
-                    setQuery('')
-                    searchInputRef.current?.focus()
-                  }}
-                >
-                  ×
-                </button>
-              ) : (
-                <span className="search-kbd">/</span>
-              )}
-            </div>
+          <nav className="main-tabs" role="tablist" aria-label="功能切换">
+            <button
+              id="tab-pokemon"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'pokemon'}
+              className={`main-tab-btn ${activeTab === 'pokemon' ? 'active' : ''}`}
+              onClick={() => setActiveTab('pokemon')}
+            >
+              宝可梦速查 <span className="tab-count mono">{DEX.meta.speciesCount}</span>
+            </button>
+            <button
+              id="tab-moves"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'moves'}
+              className={`main-tab-btn ${activeTab === 'moves' ? 'active' : ''}`}
+              onClick={() => setActiveTab('moves')}
+            >
+              招式图鉴 <span className="tab-count mono">{DEX.meta.movesCount}</span>
+            </button>
+            <button
+              id="tab-items"
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'items'}
+              className={`main-tab-btn ${activeTab === 'items' ? 'active' : ''}`}
+              onClick={() => setActiveTab('items')}
+            >
+              可用道具 <span className="tab-count mono">{DEX.meta.itemsCount}</span>
+            </button>
+          </nav>
 
-            {dropdownOpen && query.trim().length > 0 && (
-              <div className="search-dropdown" role="listbox" aria-label="宝可梦搜索结果">
-                {searchResults.length === 0 ? (
-                  <div className="search-item">
-                    <span className="empty-note">未找到当前 Champions 合法宝可梦“{query}”</span>
-                  </div>
-                ) : (
-                  searchResults.map((item, idx) => (
+          {activeTab === 'pokemon' && (
+            <>
+              <div className="search-wrap" ref={searchWrapRef}>
+                <div className="search-input-row">
+                  <span className="search-icon" aria-hidden="true">
+                    ⌕
+                  </span>
+                  <input
+                    ref={searchInputRef}
+                    id="pokemon-search-input"
+                    type="text"
+                    className="search-input"
+                    value={query}
+                    placeholder="搜中文 / 拼音 / 英文（如 烈咬、lyls、pdjj）"
+                    onFocus={() => setDropdownOpen(true)}
+                    onChange={(e) => {
+                      setQuery(e.target.value)
+                      setDropdownOpen(true)
+                      setHighlightIdx(0)
+                    }}
+                    onKeyDown={(e) => {
+                      if (!dropdownOpen || searchResults.length === 0) return
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        setHighlightIdx((i) => Math.min(i + 1, searchResults.length - 1))
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        setHighlightIdx((i) => Math.max(i - 1, 0))
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault()
+                        const target = searchResults[highlightIdx] ?? searchResults[0]
+                        if (target) selectSpecies(target.id)
+                      }
+                    }}
+                  />
+                  {query ? (
                     <button
-                      key={item.id}
                       type="button"
-                      className={`search-item ${idx === highlightIdx ? 'active' : ''}`}
-                      onMouseEnter={() => setHighlightIdx(idx)}
-                      onClick={() => selectSpecies(item.id)}
+                      className="search-clear"
+                      aria-label="清空搜索"
+                      onClick={() => {
+                        setQuery('')
+                        searchInputRef.current?.focus()
+                      }}
                     >
-                      <div className="search-item-main">
-                        <img
-                          className="search-thumb"
-                          src={getHomeSpriteUrl(item)}
-                          alt={item.zh}
-                          loading="lazy"
-                          onError={handleSpriteError(item)}
-                        />
-                        <span className="search-item-zh">{item.zh}</span>
-                        <span className="search-item-en">{item.en}</span>
-                      </div>
-                      <div className="search-item-right">
-                        {item.types.map((t, ti) => (
-                          <span key={t} className={`type-badge sm type-${t}`}>
-                            {item.typesZh[ti]}
-                          </span>
-                        ))}
-                        <span className="search-spe mono">速 {item.bs[5]}</span>
-                      </div>
+                      ×
                     </button>
-                  ))
+                  ) : (
+                    <span className="search-kbd">/</span>
+                  )}
+                </div>
+
+                {dropdownOpen && query.trim().length > 0 && (
+                  <div className="search-dropdown" role="listbox" aria-label="宝可梦搜索结果">
+                    {searchResults.length === 0 ? (
+                      <div className="search-item">
+                        <span className="empty-note">未找到当前 Champions 合法宝可梦“{query}”</span>
+                      </div>
+                    ) : (
+                      searchResults.map((item, idx) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`search-item ${idx === highlightIdx ? 'active' : ''}`}
+                          onMouseEnter={() => setHighlightIdx(idx)}
+                          onClick={() => selectSpecies(item.id)}
+                        >
+                          <div className="search-item-main">
+                            <img
+                              className="search-thumb"
+                              src={getHomeSpriteUrl(item)}
+                              alt={item.zh}
+                              loading="lazy"
+                              onError={handleSpriteError(item)}
+                            />
+                            <span className="search-item-zh">{item.zh}</span>
+                            <span className="search-item-en">{item.en}</span>
+                          </div>
+                          <div className="search-item-right">
+                            {item.types.map((t, ti) => (
+                              <span key={t} className={`type-badge sm type-${t}`}>
+                                {item.typesZh[ti]}
+                              </span>
+                            ))}
+                            <span className="search-spe mono">速 {item.bs[5]}</span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
 
-          <div className="quick-strip" aria-label="快捷切换">
-            <span className="quick-label">速切</span>
-            {recentIds.map((id) => {
-              const item = SPECIES_BY_ID.get(id)
-              if (!item) return null
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`quick-chip ${id === species.id ? 'current' : ''}`}
-                  onClick={() => selectSpecies(id)}
-                >
-                  {item.zh}
-                </button>
-              )
-            })}
-          </div>
+              <div className="quick-strip" aria-label="快捷切换">
+                <span className="quick-label">速切</span>
+                {recentIds.map((id) => {
+                  const item = SPECIES_BY_ID.get(id)
+                  if (!item) return null
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`quick-chip ${id === species.id ? 'current' : ''}`}
+                      onClick={() => selectSpecies(id)}
+                    >
+                      {item.zh}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       </header>
 
+      {activeTab === 'moves' && (
+        <MovesTab
+          moves={DEX.moves}
+          speciesList={DEX.species}
+          selectedMoveId={selectedMoveTabId}
+          onSelectMoveId={setSelectedMoveTabId}
+          onJumpToSpecies={(sid) => {
+            selectSpecies(sid)
+            setActiveTab('pokemon')
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+      )}
+
+      {activeTab === 'items' && (
+        <ItemsTab
+          items={DEX.items}
+          speciesById={SPECIES_BY_ID}
+          onJumpToSpecies={(sid) => {
+            selectSpecies(sid)
+            setActiveTab('pokemon')
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+      )}
+
+      {activeTab === 'pokemon' && (
       <main className="main-container">
         {/* LEFT COLUMN: Dossier + Lv.50 Multi-Nature Matrix + 66-SP Calculator */}
         <div className="col-stack">
@@ -1009,8 +1077,9 @@ export default function App() {
           )}
         </div>
       </main>
+      )}
 
-      {hoveredMove && !selectedMove && (
+      {hoveredMove && !selectedMove && activeTab === 'pokemon' && (
         <div
           className="floating-move-tooltip"
           role="tooltip"
@@ -1127,14 +1196,29 @@ export default function App() {
             )}
 
             <div className="move-modal-footer">
-              <a
-                className="wiki-link-btn"
-                href={`https://wiki.52poke.com/wiki/${encodeURIComponent(selectedMove.mv.zh)}（招式）`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                查看神奇宝贝百科详细判定 ↗
-              </a>
+              <div className="move-modal-footer-links">
+                <button
+                  type="button"
+                  className="wiki-link-btn"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                  onClick={() => {
+                    setSelectedMoveTabId(selectedMove.id)
+                    setSelectedMove(null)
+                    setActiveTab('moves')
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                >
+                  查哪些宝可梦会此招 →
+                </button>
+                <a
+                  className="wiki-link-btn"
+                  href={`https://wiki.52poke.com/wiki/${encodeURIComponent(selectedMove.mv.zh)}（招式）`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  百科 ↗
+                </a>
+              </div>
               <button
                 type="button"
                 className="theme-btn"

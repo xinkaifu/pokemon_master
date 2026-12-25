@@ -61,6 +61,21 @@ export interface MoveEntry {
   tags: string[]
   descZh: string
   desc: string
+  q: string
+}
+
+export interface ItemEntry {
+  id: string
+  zh: string
+  en: string
+  cat: 'battle' | 'berry' | 'mega'
+  isMega: boolean
+  megaFrom: string | null
+  megaTo: string | null
+  fling: number | null
+  descZh: string
+  desc: string
+  q: string
 }
 
 export interface NatureEntry {
@@ -78,9 +93,11 @@ export interface ChampionsDexBundle {
     activeVgcFormats: string[]
     speciesCount: number
     movesCount: number
+    itemsCount: number
   }
   typeZh: Record<string, string>
   natures: NatureEntry[]
   species: SpeciesEntry[]
   moves: Record<string, MoveEntry>
+  items: ItemEntry[]
 }

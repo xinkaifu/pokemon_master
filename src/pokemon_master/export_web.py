@@ -277,6 +277,7 @@ def export_web_json(
                 if r["category"] == "Physical"
                 else ("S" if r["category"] == "Special" else "St")
             )
+            py_full, py_init = _pinyin_tokens(r["name_zh"])
             moves_out[r["move_id"]] = {
                 "zh": r["name_zh"],
                 "en": r["name_en"],
@@ -293,7 +294,43 @@ def export_web_json(
                 "tags": _classify_move_tags(r),
                 "descZh": r["short_desc_zh"] or "",
                 "desc": r["short_desc"] or "",
+                "q": f"{r['name_zh'].lower()} {r['name_en'].lower()} {r['move_id']} {py_full} {py_init}",
             }
+
+        # Load all Champions-legal items
+        legal_items_df = dex._query_pl(
+            """
+            SELECT item_id, name_zh, name_en, is_mega_stone,
+                   mega_evolves_from, mega_evolves_to, fling_power,
+                   short_desc_zh, short_desc
+            FROM items
+            WHERE is_champions_legal = TRUE
+            ORDER BY is_mega_stone ASC, name_en ASC
+            """
+        )
+        items_out: list[dict[str, Any]] = []
+        for r in legal_items_df.to_dicts():
+            is_mega = bool(r["is_mega_stone"])
+            is_berry = (not is_mega) and (
+                str(r["name_en"]).lower().endswith("berry") or str(r["name_zh"]).endswith("果")
+            )
+            cat = "mega" if is_mega else ("berry" if is_berry else "battle")
+            py_full, py_init = _pinyin_tokens(r["name_zh"])
+            items_out.append(
+                {
+                    "id": r["item_id"],
+                    "zh": r["name_zh"],
+                    "en": r["name_en"],
+                    "cat": cat,
+                    "isMega": is_mega,
+                    "megaFrom": r["mega_evolves_from"],
+                    "megaTo": r["mega_evolves_to"],
+                    "fling": int(r["fling_power"]) if r["fling_power"] is not None else None,
+                    "descZh": r["short_desc_zh"] or "",
+                    "desc": r["short_desc"] or "",
+                    "q": f"{r['name_zh'].lower()} {r['name_en'].lower()} {r['item_id']} {py_full} {py_init}",
+                }
+            )
 
         ls_df = dex._query_pl(
             """
@@ -420,11 +457,13 @@ def export_web_json(
             "activeVgcFormats": baseline.get("active_vgc_formats", []),
             "speciesCount": len(species_out),
             "movesCount": len(moves_out),
+            "itemsCount": len(items_out),
         },
         "typeZh": TYPE_ZH,
         "natures": natures_out,
         "species": species_out,
         "moves": moves_out,
+        "items": items_out,
     }
 
     out_path.parent.mkdir(parents=True, exist_ok=True)

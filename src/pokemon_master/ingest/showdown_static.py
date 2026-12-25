@@ -45,6 +45,7 @@ POKEAPI_I18N_FILES: dict[str, str] = {
     "move_names.csv": "data/v2/csv/move_names.csv",
     "move_flavor_text.csv": "data/v2/csv/move_flavor_text.csv",
     "item_names.csv": "data/v2/csv/item_names.csv",
+    "item_flavor_text.csv": "data/v2/csv/item_flavor_text.csv",
     "ability_names.csv": "data/v2/csv/ability_names.csv",
     "ability_flavor_text.csv": "data/v2/csv/ability_flavor_text.csv",
 }

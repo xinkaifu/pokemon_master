@@ -46,6 +46,7 @@ CREATE OR REPLACE TABLE items (
     fling_power INTEGER,
     is_champions_legal BOOLEAN NOT NULL,
     is_nonstandard VARCHAR,
+    short_desc_zh VARCHAR,
     short_desc VARCHAR,
     full_desc VARCHAR
 );

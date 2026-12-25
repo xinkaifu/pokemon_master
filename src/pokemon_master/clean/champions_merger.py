@@ -266,6 +266,11 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
         "move_id",
     )
     item_zh_map = _load_pokeapi_en_id_to_zh(raw_dir / "item_names.csv", "item_id")
+    item_desc_zh_map = _load_pokeapi_flavor_zh(
+        raw_dir / "item_flavor_text.csv",
+        raw_dir / "item_names.csv",
+        "item_id",
+    )
     ability_zh_map = {
         **_load_pokeapi_en_id_to_zh(raw_dir / "ability_names.csv", "ability_id"),
         **CURATED_ABILITY_ZH,
@@ -400,6 +405,7 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
                 "fling_power": fling_power,
                 "is_champions_legal": is_legal,
                 "is_nonstandard": str(nonstd) if nonstd is not None else None,
+                "short_desc_zh": item_desc_zh_map.get(it_id),
                 "short_desc": short_d,
                 "full_desc": full_d,
             }
