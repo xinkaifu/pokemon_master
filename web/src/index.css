@@ -274,6 +274,16 @@ select {
   min-width: 0;
 }
 
+.search-thumb {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 2px;
+}
+
 .search-item-zh {
   font-weight: 600;
   font-size: 14px;
@@ -395,10 +405,43 @@ select {
 /* --- Species Dossier --- */
 .dossier-top {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+}
+
+.dossier-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.species-artwork-box {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+}
+
+.species-artwork-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.dossier-title-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
 }
 
 .species-heading {
@@ -1045,21 +1088,24 @@ select {
   color: var(--ink-muted);
 }
 
-/* Desktop Instant Hover Preview Box (fixed slot above/below move groups so it never clips or jitters) */
-.move-hover-preview {
-  margin-bottom: 12px;
+/* Floating Move Tooltip (anchored beside hovered move chip/row on desktop) */
+.floating-move-tooltip {
+  position: fixed;
+  z-index: 90;
+  width: 300px;
+  max-width: calc(100vw - 24px);
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  min-height: 62px;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 4px;
+  gap: 5px;
 }
 
-.move-hover-top {
+.floating-move-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1067,15 +1113,26 @@ select {
   font-size: 13px;
 }
 
-.move-hover-desc {
-  font-size: 13px;
-  color: var(--ink-primary);
-  line-height: 1.45;
+.floating-move-stats {
+  font-size: 11px;
+  color: var(--ink-secondary);
 }
 
-.move-hover-hint {
-  font-size: 12px;
+.floating-move-desc {
+  font-size: 12.5px;
+  color: var(--ink-primary);
+  line-height: 1.5;
+}
+
+.floating-move-hint {
+  font-size: 11px;
   color: var(--ink-muted);
+}
+
+@media (hover: none) {
+  .floating-move-tooltip {
+    display: none;
+  }
 }
 
 /* Clickable Full Movepool Rows */

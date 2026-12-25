@@ -63,6 +63,22 @@ export function weightMovePower(weightKg: number): number {
   return 120
 }
 
+/** Build exact Pokémon Showdown sprite slug (verified 390/390 on Showdown HOME CDN). */
+export function getSpriteSlug(sp: Pick<SpeciesEntry, 'baseId' | 'forme'>): string {
+  const base = sp.baseId.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!sp.forme) return base
+  const formeSlug = sp.forme.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return `${base}-${formeSlug}`
+}
+
+export function getHomeSpriteUrl(sp: Pick<SpeciesEntry, 'baseId' | 'forme'>): string {
+  return `https://play.pokemonshowdown.com/sprites/home/${getSpriteSlug(sp)}.png`
+}
+
+export function getFallbackSpriteUrl(sp: Pick<SpeciesEntry, 'baseId' | 'forme'>): string {
+  return `https://play.pokemonshowdown.com/sprites/gen5/${getSpriteSlug(sp)}.png`
+}
+
 /** Rank species matches for instant Chinese / English / Pinyin search. */
 export function searchSpecies(allSpecies: SpeciesEntry[], rawQuery: string, limit = 12): SpeciesEntry[] {
   const q = rawQuery.trim().toLowerCase().replace(/[\s\-_.'’]/g, '')

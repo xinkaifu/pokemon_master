@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import rawBundle from './data/champions_dex.json'
 import type { ChampionsDexBundle, MoveEntry, NatureEntry, SpeciesEntry, StatKey } from './types'
 import {
@@ -9,6 +9,8 @@ import {
   STAT_KEYS,
   STAT_LABELS_ZH,
   calcStatLv50,
+  getFallbackSpriteUrl,
+  getHomeSpriteUrl,
   searchSpecies,
   weightMovePower,
   type SpeedModKey,
@@ -95,8 +97,30 @@ export default function App() {
   const [showFullMoves, setShowFullMoves] = useState(false)
   const [moveCatFilter, setMoveCatFilter] = useState<'ALL' | 'P' | 'S' | 'St'>('ALL')
   const [moveSearch, setMoveSearch] = useState('')
-  const [hoveredMove, setHoveredMove] = useState<{ id: string; mv: MoveEntry } | null>(null)
+  const [hoveredMove, setHoveredMove] = useState<{
+    id: string
+    mv: MoveEntry
+    left: number
+    top: number
+    placeAbove: boolean
+  } | null>(null)
   const [selectedMove, setSelectedMove] = useState<{ id: string; mv: MoveEntry } | null>(null)
+
+  const handleSpriteError = (sp: SpeciesEntry) => (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget
+    if (img.dataset.fallbackApplied) return
+    img.dataset.fallbackApplied = '1'
+    img.src = getFallbackSpriteUrl(sp)
+  }
+
+  const showMoveTooltip = (id: string, mv: MoveEntry, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    const tooltipW = 300
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - tooltipW - 12))
+    const placeAbove = rect.top > 175
+    const top = placeAbove ? rect.top - 8 : rect.bottom + 8
+    setHoveredMove({ id, mv, left, top, placeAbove })
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -333,6 +357,13 @@ export default function App() {
                       onClick={() => selectSpecies(item.id)}
                     >
                       <div className="search-item-main">
+                        <img
+                          className="search-thumb"
+                          src={getHomeSpriteUrl(item)}
+                          alt={item.zh}
+                          loading="lazy"
+                          onError={handleSpriteError(item)}
+                        />
                         <span className="search-item-zh">{item.zh}</span>
                         <span className="search-item-en">{item.en}</span>
                       </div>
@@ -376,18 +407,29 @@ export default function App() {
         <div className="col-stack">
           <section className="card" aria-label="宝可梦基础档案">
             <div className="dossier-top">
-              <div>
-                <div className="species-heading">
-                  <span className="dex-num mono">#{String(species.num).padStart(4, '0')}</span>
-                  <h1 className="species-name-zh">{species.zh}</h1>
-                  <span className="species-name-en">{species.en}</span>
+              <div className="dossier-identity">
+                <div className="species-artwork-box">
+                  <img
+                    key={species.id}
+                    className="species-artwork-img"
+                    src={getHomeSpriteUrl(species)}
+                    alt={`${species.zh} (${species.en})`}
+                    onError={handleSpriteError(species)}
+                  />
+                </div>
+                <div className="dossier-title-col">
+                  <div className="species-heading">
+                    <span className="dex-num mono">#{String(species.num).padStart(4, '0')}</span>
+                    <h1 className="species-name-zh">{species.zh}</h1>
+                    <span className="species-name-en">{species.en}</span>
+                  </div>
+                  {species.reqItem && (
+                    <div>
+                      <span className="mega-item-badge">Mega石 · {species.reqItem.zh}</span>
+                    </div>
+                  )}
                 </div>
               </div>
-              {species.reqItem && (
-                <span className="mega-item-badge">
-                  Mega石 · {species.reqItem.zh}
-                </span>
-              )}
             </div>
 
             {species.rel.length > 1 && (
@@ -708,40 +750,6 @@ export default function App() {
               <span className="section-sub">共 {moveGroups.allList.length} 合法招式</span>
             </div>
 
-            <div className="move-hover-preview" aria-live="polite">
-              {hoveredMove ? (
-                <>
-                  <div className="move-hover-top">
-                    <span className={`type-badge sm type-${hoveredMove.mv.t}`}>
-                      {hoveredMove.mv.tZh}
-                    </span>
-                    <strong>{hoveredMove.mv.zh}</strong>
-                    <span className="move-chip-meta">{hoveredMove.mv.en}</span>
-                    <span className="move-chip-meta mono">
-                      {hoveredMove.mv.cat === 'P'
-                        ? '物攻'
-                        : hoveredMove.mv.cat === 'S'
-                          ? '特攻'
-                          : '变化'}
-                      {' · '}
-                      威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
-                      {' · '}
-                      命中 {hoveredMove.mv.acc === null ? '必中' : `${hoveredMove.mv.acc}%`}
-                      {' · '}
-                      {hoveredMove.mv.pp}PP
-                    </span>
-                  </div>
-                  <div className="move-hover-desc">
-                    {hoveredMove.mv.descZh || hoveredMove.mv.desc}
-                  </div>
-                </>
-              ) : (
-                <span className="move-hover-hint">
-                  鼠标悬停任意招式标签即时预览中文用途，点击可打开完整详情与神奇宝贝百科链接。
-                </span>
-              )}
-            </div>
-
             <div className="tactical-groups">
               {/* 1. Priority */}
               <div className="tactical-group">
@@ -761,9 +769,14 @@ export default function App() {
                         key={id}
                         type="button"
                         className="move-chip"
-                        onMouseEnter={() => setHoveredMove({ id, mv })}
-                        onFocus={() => setHoveredMove({ id, mv })}
-                        onClick={() => setSelectedMove({ id, mv })}
+                        onMouseEnter={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onMouseLeave={() => setHoveredMove(null)}
+                        onFocus={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onBlur={() => setHoveredMove(null)}
+                        onClick={() => {
+                          setHoveredMove(null)
+                          setSelectedMove({ id, mv })
+                        }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
@@ -796,9 +809,14 @@ export default function App() {
                         key={id}
                         type="button"
                         className="move-chip"
-                        onMouseEnter={() => setHoveredMove({ id, mv })}
-                        onFocus={() => setHoveredMove({ id, mv })}
-                        onClick={() => setSelectedMove({ id, mv })}
+                        onMouseEnter={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onMouseLeave={() => setHoveredMove(null)}
+                        onFocus={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onBlur={() => setHoveredMove(null)}
+                        onClick={() => {
+                          setHoveredMove(null)
+                          setSelectedMove({ id, mv })
+                        }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
@@ -828,9 +846,14 @@ export default function App() {
                         key={id}
                         type="button"
                         className="move-chip"
-                        onMouseEnter={() => setHoveredMove({ id, mv })}
-                        onFocus={() => setHoveredMove({ id, mv })}
-                        onClick={() => setSelectedMove({ id, mv })}
+                        onMouseEnter={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onMouseLeave={() => setHoveredMove(null)}
+                        onFocus={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onBlur={() => setHoveredMove(null)}
+                        onClick={() => {
+                          setHoveredMove(null)
+                          setSelectedMove({ id, mv })
+                        }}
                       >
                         <span className="move-chip-name">{mv.zh}</span>
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
@@ -858,9 +881,14 @@ export default function App() {
                         key={id}
                         type="button"
                         className="move-chip"
-                        onMouseEnter={() => setHoveredMove({ id, mv })}
-                        onFocus={() => setHoveredMove({ id, mv })}
-                        onClick={() => setSelectedMove({ id, mv })}
+                        onMouseEnter={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onMouseLeave={() => setHoveredMove(null)}
+                        onFocus={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onBlur={() => setHoveredMove(null)}
+                        onClick={() => {
+                          setHoveredMove(null)
+                          setSelectedMove({ id, mv })
+                        }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
@@ -932,8 +960,12 @@ export default function App() {
                       <tr
                         key={id}
                         className="move-row-clickable"
-                        onMouseEnter={() => setHoveredMove({ id, mv })}
-                        onClick={() => setSelectedMove({ id, mv })}
+                        onMouseEnter={(e) => showMoveTooltip(id, mv, e.currentTarget)}
+                        onMouseLeave={() => setHoveredMove(null)}
+                        onClick={() => {
+                          setHoveredMove(null)
+                          setSelectedMove({ id, mv })
+                        }}
                       >
                         <td>
                           <strong>{mv.zh}</strong>
@@ -977,6 +1009,44 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {hoveredMove && !selectedMove && (
+        <div
+          className="floating-move-tooltip"
+          role="tooltip"
+          style={{
+            left: hoveredMove.left,
+            top: hoveredMove.top,
+            transform: hoveredMove.placeAbove ? 'translateY(-100%)' : 'none',
+          }}
+        >
+          <div className="floating-move-top">
+            <span className={`type-badge sm type-${hoveredMove.mv.t}`}>
+              {hoveredMove.mv.tZh}
+            </span>
+            <strong>{hoveredMove.mv.zh}</strong>
+            <span className="move-chip-meta">{hoveredMove.mv.en}</span>
+          </div>
+          <div className="floating-move-stats mono">
+            {hoveredMove.mv.cat === 'P'
+              ? '物理'
+              : hoveredMove.mv.cat === 'S'
+                ? '特殊'
+                : '变化'}
+            {' · '}威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
+            {' · '}命中 {hoveredMove.mv.acc === null ? '必中' : `${hoveredMove.mv.acc}%`}
+            {' · '}
+            {hoveredMove.mv.pp}PP
+            {hoveredMove.mv.pri !== 0
+              ? ` · 先制 ${hoveredMove.mv.pri > 0 ? `+${hoveredMove.mv.pri}` : hoveredMove.mv.pri}`
+              : ''}
+          </div>
+          <div className="floating-move-desc">
+            {hoveredMove.mv.descZh || hoveredMove.mv.desc}
+          </div>
+          <div className="floating-move-hint">点击查看完整精确机制与百科 ↗</div>
+        </div>
+      )}
 
       {selectedMove && (
         <div
