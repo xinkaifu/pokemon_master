@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { ItemsTab } from './components/ItemsTab'
+import { MoveCategoryIcon } from './components/MoveCategoryIcon'
 import { MovesTab } from './components/MovesTab'
 import rawBundle from './data/champions_dex.json'
 import type { ChampionsDexBundle, MoveEntry, NatureEntry, SpeciesEntry, StatKey } from './types'
@@ -855,6 +856,7 @@ export default function App() {
                         }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
+                        <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.pri > 0 && (
                           <span className="move-chip-badge pri mono">+{mv.pri}</span>
@@ -895,6 +897,7 @@ export default function App() {
                         }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
+                        <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
@@ -931,6 +934,7 @@ export default function App() {
                           setSelectedMove({ id, mv })
                         }}
                       >
+                        <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
                       </button>
@@ -967,6 +971,7 @@ export default function App() {
                         }}
                       >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
+                        <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
@@ -1026,6 +1031,7 @@ export default function App() {
                     <tr>
                       <th>招式（点击看说明）</th>
                       <th>属性</th>
+                      <th>分类</th>
                       <th className="r">威力</th>
                       <th className="r">命中</th>
                       <th className="r">实机PP</th>
@@ -1059,6 +1065,9 @@ export default function App() {
                         </td>
                         <td>
                           <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
+                        </td>
+                        <td>
+                          <MoveCategoryIcon cat={mv.cat} size="sm" />
                         </td>
                         <td className="r mono">
                           {mv.bp > 0 ? (
@@ -1101,16 +1110,12 @@ export default function App() {
             <span className={`type-badge sm type-${hoveredMove.mv.t}`}>
               {hoveredMove.mv.tZh}
             </span>
+            <MoveCategoryIcon cat={hoveredMove.mv.cat} size="sm" />
             <strong>{hoveredMove.mv.zh}</strong>
             <span className="move-chip-meta">{hoveredMove.mv.en}</span>
           </div>
           <div className="floating-move-stats mono">
-            {hoveredMove.mv.cat === 'P'
-              ? '物理'
-              : hoveredMove.mv.cat === 'S'
-                ? '特殊'
-                : '变化'}
-            {' · '}威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
+            威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
             {' · '}命中 {hoveredMove.mv.acc === null ? '必中' : `${hoveredMove.mv.acc}%`}
             {' · '}
             {hoveredMove.mv.pp}PP
@@ -1141,13 +1146,7 @@ export default function App() {
                     {selectedMove.mv.tZh}
                   </span>
                   <h3 className="move-modal-title">{selectedMove.mv.zh}</h3>
-                  <span className="fact-chip">
-                    {selectedMove.mv.cat === 'P'
-                      ? '物理'
-                      : selectedMove.mv.cat === 'S'
-                        ? '特殊'
-                        : '变化'}
-                  </span>
+                  <MoveCategoryIcon cat={selectedMove.mv.cat} showLabel size="md" />
                   {selectedMove.mv.spread && <span className="move-chip-badge aoe">双打 AOE</span>}
                   {selectedMove.mv.mod && (
                     <span className="move-chip-badge mod">

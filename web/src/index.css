@@ -1863,3 +1863,28 @@ select {
   transform: scale(0.85);
   margin: -2px -2px -2px -4px;
 }
+
+/* --- Move Category SVG Icons (Physical / Special / Status) --- */
+.move-cat-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.move-cat-svg {
+  display: block;
+}
+
+.move-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px 2px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}

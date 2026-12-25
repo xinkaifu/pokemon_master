@@ -1,6 +1,7 @@
 import { useMemo, useState, type SyntheticEvent } from 'react'
 import type { MoveEntry, SpeciesEntry } from '../types'
 import { getFallbackSpriteUrl, getHomeSpriteUrl } from '../utils/championsMath'
+import { MoveCategoryIcon } from './MoveCategoryIcon'
 
 interface MovesTabProps {
   moves: Record<string, MoveEntry>
@@ -162,6 +163,7 @@ export function MovesTab({
               >
                 <div className="move-list-row-left">
                   <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
+                  <MoveCategoryIcon cat={mv.cat} size="sm" />
                   <span className="move-list-zh">{mv.zh}</span>
                   <span className="move-list-en">{mv.en}</span>
                 </div>
@@ -185,9 +187,7 @@ export function MovesTab({
                 <div className="move-modal-title-row">
                   <span className={`type-badge type-${activeMove.t}`}>{activeMove.tZh}</span>
                   <h2 className="move-modal-title">{activeMove.zh}</h2>
-                  <span className="fact-chip">
-                    {activeMove.cat === 'P' ? '物理' : activeMove.cat === 'S' ? '特殊' : '变化'}
-                  </span>
+                  <MoveCategoryIcon cat={activeMove.cat} showLabel size="md" />
                   {activeMove.spread && <span className="move-chip-badge aoe">双打 AOE</span>}
                   {activeMove.mod && (
                     <span className="move-chip-badge mod">
