@@ -13,6 +13,7 @@ Run from `/home/antigravity/xinkaifu/pokemon_master`:
 ```bash
 # Sync/rebuild DuckDB from smogon/pokemon-showdown (+ data/mods/champions) & official Chinese translations
 uv run pm sync          # add --force to re-download latest upstream commit
+uv run pm daily-check   # compare baseline vs upstream Showdown, auto-sync, and generate morning report
 
 # Run all 6 database integrity checks + pytest suite
 uv run pm validate

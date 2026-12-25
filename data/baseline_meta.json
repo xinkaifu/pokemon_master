@@ -1,0 +1,16 @@
+{
+  "showdown_commit": "54ec6f0868122a11932f820f89494ad6acb0f733",
+  "updated_at_utc": "2026-12-25T17:47:16.792169+00:00",
+  "active_vgc_formats": [
+    "[Gen 9 Champions] VGC 2026 Reg M-D",
+    "[Gen 9 Champions] VGC 2026 Reg M-D (Bo3)",
+    "[Gen 9 Champions] VGC 2026 Reg M-B",
+    "[Gen 9 Champions] VGC 2026 Reg M-B (Bo3)"
+  ],
+  "legal_counts": {
+    "species": 390,
+    "moves": 525,
+    "items": 178,
+    "abilities": 229
+  }
+}

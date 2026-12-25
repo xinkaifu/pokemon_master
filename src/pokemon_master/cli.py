@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
+import tempfile
+from datetime import datetime
 from pathlib import Path
 
 import typer
@@ -10,6 +13,16 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from pokemon_master.clean import (
+    DEFAULT_BASELINE_PATH,
+    DEFAULT_REPORTS_DIR,
+    build_champions_tables,
+    compute_champions_diff,
+    extract_champions_vgc_formats,
+    load_baseline_meta,
+    render_morning_report_md,
+    save_baseline_meta,
+)
 from pokemon_master.db import (
     DEFAULT_DB_PATH,
     DEFAULT_RAW_DIR,
@@ -17,7 +30,7 @@ from pokemon_master.db import (
     build_champions_duckdb,
 )
 from pokemon_master.domain import STAT_KEYS, calc_stat_lv50
-from pokemon_master.ingest import sync_showdown_raw
+from pokemon_master.ingest import POKEAPI_I18N_FILES, fetch_upstream_status, sync_showdown_raw
 
 app = typer.Typer(
     name="pm",
@@ -392,6 +405,131 @@ def cmd_validate(
     console.print(t)
     if not all_ok:
         raise typer.Exit(code=1)
+
+
+@app.command("daily-check")
+def cmd_daily_check(
+    from_commit: str | None = typer.Option(
+        None,
+        "--from-commit",
+        help="手动指定对比基准 Showdown commit（默认读取 data/baseline_meta.json）",
+    ),
+    auto_sync: bool = typer.Option(
+        True, "--auto-sync/--no-auto-sync", help="检测到核心文件变动时自动同步更新本地数据库与基准"
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="仅做对比并打印早报，不覆盖本地 DuckDB 或 baseline_meta.json"
+    ),
+    always_write_report: bool = typer.Option(
+        False, "--always-write-report", help="即使无实质变动也写入当日早报 Markdown 文件"
+    ),
+    raw_dir: Path = typer.Option(DEFAULT_RAW_DIR, "--raw-dir"),
+    db_path: Path = typer.Option(DEFAULT_DB_PATH, "--db"),
+    baseline_path: Path = typer.Option(DEFAULT_BASELINE_PATH, "--baseline"),
+    report_dir: Path = typer.Option(DEFAULT_REPORTS_DIR, "--report-dir"),
+) -> None:
+    """每日早间巡检：对比 Pokémon Showdown 核心数据变动、自动更新数据库并生成早报。"""
+    baseline_meta = load_baseline_meta(baseline_path)
+    baseline_sha = from_commit or (baseline_meta.get("showdown_commit") if baseline_meta else None)
+
+    status = fetch_upstream_status(baseline_sha)
+    latest_sha = status["latest_commit"]
+
+    console.print(
+        Panel(
+            f"基准 Commit: [cyan]{(baseline_sha or '未初始化')[:12]}[/cyan]   |   "
+            f"Showdown 最新 Commit: [green]{latest_sha[:12]}[/green] ({status['latest_commit_date'][:10]})\n"
+            f"核心数据路径改动文件数: [bold]{len(status['changed_core_files'])}[/bold]",
+            title="Pokémon Showdown 上游巡检状态",
+            border_style="cyan",
+        )
+    )
+
+    if baseline_sha and not status["has_core_file_changes"]:
+        console.print(
+            "[bold green]✓ 今日核心基础数据与 Champions 规则无任何变动，无需更新。[/bold green]"
+        )
+        if not dry_run and auto_sync and baseline_sha != latest_sha and baseline_meta:
+            save_baseline_meta(
+                latest_sha,
+                active_vgc_formats=baseline_meta.get("active_vgc_formats", []),
+                legal_counts=baseline_meta.get("legal_counts", {}),
+                path=baseline_path,
+            )
+        return
+
+    # Need to build baseline & latest tables to compute exact field-level diff
+    with tempfile.TemporaryDirectory(prefix="pm_daily_diff_") as tmp_str:
+        tmp_root = Path(tmp_str)
+        old_raw = tmp_root / "old_raw"
+        new_raw = tmp_root / "new_raw"
+
+        # Seed cached PokeAPI CSVs into temp dirs to avoid redundant downloads
+        for target_dir in (old_raw, new_raw):
+            target_dir.mkdir(parents=True, exist_ok=True)
+            for csv_name in POKEAPI_I18N_FILES:
+                src_csv = raw_dir / csv_name
+                if src_csv.exists():
+                    shutil.copy2(src_csv, target_dir / csv_name)
+
+        sync_showdown_raw(new_raw, force=False, showdown_ref=latest_sha)
+        new_tables = build_champions_tables(new_raw)
+        new_formats = extract_champions_vgc_formats(
+            (new_raw / "config_formats.ts").read_text(encoding="utf-8")
+        )
+
+        if baseline_sha:
+            sync_showdown_raw(old_raw, force=False, showdown_ref=baseline_sha)
+            old_tables = build_champions_tables(old_raw)
+            old_formats = extract_champions_vgc_formats(
+                (old_raw / "config_formats.ts").read_text(encoding="utf-8")
+            )
+            diff = compute_champions_diff(
+                old_tables,
+                new_tables,
+                old_formats=old_formats,
+                new_formats=new_formats,
+                changed_core_files=status["changed_core_files"],
+                upstream_commits=status["commits_between"],
+            )
+        else:
+            # First-time baseline initialization
+            diff = compute_champions_diff(
+                new_tables,
+                new_tables,
+                old_formats=new_formats,
+                new_formats=new_formats,
+                changed_core_files=[],
+                upstream_commits=[],
+            )
+
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        report_md = render_morning_report_md(diff, report_date=today_str)
+
+        if auto_sync and not dry_run:
+            sync_showdown_raw(raw_dir, force=True, showdown_ref=latest_sha)
+            build_champions_duckdb(raw_dir=raw_dir, db_path=db_path)
+            meta = new_tables["sync_metadata"][0]
+            save_baseline_meta(
+                latest_sha,
+                active_vgc_formats=[f["name"] for f in new_formats],
+                legal_counts={
+                    "species": meta["legal_species_count"],
+                    "moves": meta["legal_moves_count"],
+                    "items": meta["legal_items_count"],
+                    "abilities": meta["legal_abilities_count"],
+                },
+                path=baseline_path,
+            )
+
+        if diff.has_semantic_changes or always_write_report:
+            report_dir.mkdir(parents=True, exist_ok=True)
+            report_path = report_dir / f"morning_report_{today_str}.md"
+            if not dry_run:
+                report_path.write_text(report_md, encoding="utf-8")
+                console.print(f"[bold yellow]已生成早间变动报告: {report_path}[/bold yellow]\n")
+
+        console.print(report_md)
 
 
 if __name__ == "__main__":

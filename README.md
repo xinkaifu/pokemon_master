@@ -18,6 +18,9 @@ uv run pm calc "大纽拉" --nature Adamant --sp 2/32/0/0/0/32
 uv run pm moves "长毛巨魔"
 uv run pm move "锚缠"
 
-# 4. 运行自动化自检与单元测试
+# 4. 每日早间巡检（对比 Showdown 上游核心数据变动、自动更新并生成早报）
+uv run pm daily-check
+
+# 5. 运行自动化自检与单元测试
 uv run pytest
 ```
