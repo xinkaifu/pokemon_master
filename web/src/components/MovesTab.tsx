@@ -170,7 +170,6 @@ export function MovesTab({
                 <div className="move-list-row-right mono">
                   {mv.mod && <span className="move-chip-badge mod">改</span>}
                   <span>{mv.bp > 0 ? mv.bp : '—'}</span>
-                  <span className="val-dim">{mv.pp}PP</span>
                 </div>
               </button>
             ))
@@ -219,10 +218,6 @@ export function MovesTab({
                 <span className="move-stat-box-val mono">
                   {activeMove.acc === null ? '必中' : `${activeMove.acc}%`}
                 </span>
-              </div>
-              <div className="move-stat-box">
-                <span className="move-stat-box-label">实机 PP</span>
-                <span className="move-stat-box-val mono">{activeMove.pp}</span>
               </div>
               <div className="move-stat-box">
                 <span className="move-stat-box-label">先制度</span>

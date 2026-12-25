@@ -900,7 +900,6 @@ export default function App() {
                         <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
-                        <span className="move-chip-meta mono">{mv.pp}PP</span>
                       </button>
                     ))}
                   </div>
@@ -936,7 +935,6 @@ export default function App() {
                       >
                         <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
-                        <span className="move-chip-meta mono">{mv.pp}PP</span>
                       </button>
                     ))}
                   </div>
@@ -974,7 +972,6 @@ export default function App() {
                         <MoveCategoryIcon cat={mv.cat} size="sm" />
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
-                        <span className="move-chip-meta mono">{mv.pp}PP</span>
                       </button>
                     ))}
                   </div>
@@ -1034,7 +1031,6 @@ export default function App() {
                       <th>分类</th>
                       <th className="r">威力</th>
                       <th className="r">命中</th>
-                      <th className="r">实机PP</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1084,7 +1080,6 @@ export default function App() {
                           )}
                         </td>
                         <td className="r mono">{mv.acc === null ? '必中' : `${mv.acc}%`}</td>
-                        <td className="r mono">{mv.pp}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1117,8 +1112,6 @@ export default function App() {
           <div className="floating-move-stats mono">
             威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
             {' · '}命中 {hoveredMove.mv.acc === null ? '必中' : `${hoveredMove.mv.acc}%`}
-            {' · '}
-            {hoveredMove.mv.pp}PP
             {hoveredMove.mv.pri !== 0
               ? ` · 先制 ${hoveredMove.mv.pri > 0 ? `+${hoveredMove.mv.pri}` : hoveredMove.mv.pri}`
               : ''}
@@ -1178,10 +1171,6 @@ export default function App() {
                 <span className="move-stat-box-val mono">
                   {selectedMove.mv.acc === null ? '必中' : `${selectedMove.mv.acc}%`}
                 </span>
-              </div>
-              <div className="move-stat-box">
-                <span className="move-stat-box-label">实机 PP</span>
-                <span className="move-stat-box-val mono">{selectedMove.mv.pp}</span>
               </div>
               <div className="move-stat-box">
                 <span className="move-stat-box-label">先制度</span>
