@@ -31,6 +31,21 @@ CURATED_ABILITY_ZH: dict[str, str] = {
     "specialorder": "特级",
 }
 
+CURATED_ABILITY_DESC_ZH: dict[str, str] = {
+    "auraguard": "受到接触类招式攻击时，所受伤害减半。",
+    "dragonize": "一般属性的招式会变为龙属性，威力会提高至 1.2 倍。",
+    "eelevate": "免疫地面属性招式；打倒对手时，自身最高的一项能力提高 1 级。",
+    "firemane": "使出火属性招式时，自身的攻击和特攻变为 1.5 倍。",
+    "megasol": "自身使出招式时，视为处于大晴天天气下（日光束/日光刃瞬发、气象球变为火属性且享晴天加成、光合作用回复 2/3 HP）。",
+    "piercingdrill": "使出接触类招式时可穿透对手的守住类防护，造成原本 1/4 的伤害。",
+    "specialorder": "出场时，自身的特攻提高 1 级。",
+    "spicyspray": "受到攻击招式命中时，会让攻击方陷入灼伤状态。",
+}
+
+# Prefer turn-based mainline Chinese text over real-time spin-offs (Legends: Z-A / Arceus)
+_TURN_BASED_VG_PRIORITY: tuple[int, ...] = (32, 27, 26, 25, 23, 22, 21, 20, 18, 17)
+_TURN_BASED_VG_RANK: dict[int, int] = {vg: i for i, vg in enumerate(_TURN_BASED_VG_PRIORITY)}
+
 # Common player typo / nickname aliases for ergonomic Chinese queries
 PLAYER_SPECIES_ALIASES: dict[str, str] = {
     "大纽拉": "sneasler",
@@ -133,6 +148,62 @@ def _load_pokeapi_en_id_to_zh(csv_path: Path, id_col: str) -> dict[str, str]:
     return out
 
 
+def _clean_zh_flavor(text: str) -> str:
+    """Clean line-break padding and stray spaces between CJK characters in PokeAPI flavor text."""
+    import re
+
+    lines = [seg.strip() for seg in text.replace("\r", "\n").splitlines() if seg.strip()]
+    joined = "".join(lines)
+    # Remove stray line-wrap spaces between Chinese punctuation/characters
+    return re.sub(
+        r"(?<=[\u4e00-\u9fff，。！？、；：（）])\s+(?=[\u4e00-\u9fff，。！？、；：（）])",
+        "",
+        joined,
+    )
+
+
+def _load_pokeapi_flavor_zh(
+    flavor_csv: Path,
+    names_csv: Path,
+    id_col: str,
+) -> dict[str, str]:
+    """Load official Simplified Chinese flavor text preferring turn-based mainline games."""
+    if not flavor_csv.exists():
+        return {}
+    id_to_en: dict[str, str] = {}
+    with names_csv.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["local_language_id"] == "9":
+                id_to_en[row[id_col]] = to_id(row["name"])
+
+    # Score tuple (lower is better): (lang_rank, is_realtime_spinoff, vg_rank, -vg_id)
+    best: dict[str, tuple[tuple[int, int, int, int], str]] = {}
+    with flavor_csv.open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            lang = row["language_id"]
+            if lang not in ("12", "4"):
+                continue
+            eid = row[id_col]
+            vg = int(row["version_group_id"])
+            cleaned = _clean_zh_flavor(row["flavor_text"])
+            if not cleaned:
+                continue
+            lang_rank = 0 if lang == "12" else 1
+            if vg in _TURN_BASED_VG_RANK:
+                score = (lang_rank, 0, _TURN_BASED_VG_RANK[vg], -vg)
+            else:
+                score = (lang_rank, 1, 999, -vg)
+            if eid not in best or score < best[eid][0]:
+                best[eid] = (score, cleaned)
+
+    out: dict[str, str] = {}
+    for eid, (_, txt) in best.items():
+        en_id = id_to_en.get(eid)
+        if en_id:
+            out[en_id] = txt
+    return out
+
+
 def _format_species_zh(base_zh: str, forme: str | None) -> str:
     if not forme:
         return base_zh
@@ -189,10 +260,23 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
 
     species_num_zh = _load_pokeapi_species_zh(raw_dir / "pokemon_species_names.csv")
     move_zh_map = _load_pokeapi_en_id_to_zh(raw_dir / "move_names.csv", "move_id")
+    move_desc_zh_map = _load_pokeapi_flavor_zh(
+        raw_dir / "move_flavor_text.csv",
+        raw_dir / "move_names.csv",
+        "move_id",
+    )
     item_zh_map = _load_pokeapi_en_id_to_zh(raw_dir / "item_names.csv", "item_id")
     ability_zh_map = {
         **_load_pokeapi_en_id_to_zh(raw_dir / "ability_names.csv", "ability_id"),
         **CURATED_ABILITY_ZH,
+    }
+    ability_desc_zh_map = {
+        **_load_pokeapi_flavor_zh(
+            raw_dir / "ability_flavor_text.csv",
+            raw_dir / "ability_names.csv",
+            "ability_id",
+        ),
+        **CURATED_ABILITY_DESC_ZH,
     }
 
     # 1. Type effectiveness
@@ -251,6 +335,7 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
                 "rating": float(merged["rating"]) if merged.get("rating") is not None else None,
                 "is_champions_legal": is_legal,
                 "is_nonstandard": str(nonstd) if nonstd is not None else None,
+                "short_desc_zh": ability_desc_zh_map.get(ab_id),
                 "short_desc": short_d,
                 "full_desc": full_d,
             }
@@ -385,6 +470,7 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
                 "is_nonstandard": str(nonstd)
                 if nonstd is not None
                 else ("Z/Max" if is_z_or_max else None),
+                "short_desc_zh": move_desc_zh_map.get(mv_id),
                 "short_desc": short_d,
                 "full_desc": full_d,
             }

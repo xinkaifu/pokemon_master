@@ -29,6 +29,7 @@ CREATE OR REPLACE TABLE abilities (
     rating DOUBLE,
     is_champions_legal BOOLEAN NOT NULL,
     is_nonstandard VARCHAR,
+    short_desc_zh VARCHAR,
     short_desc VARCHAR,
     full_desc VARCHAR
 );
@@ -72,6 +73,7 @@ CREATE OR REPLACE TABLE moves (
     flags_json VARCHAR NOT NULL,
     is_champions_legal BOOLEAN NOT NULL,
     is_nonstandard VARCHAR,
+    short_desc_zh VARCHAR,
     short_desc VARCHAR,
     full_desc VARCHAR
 );

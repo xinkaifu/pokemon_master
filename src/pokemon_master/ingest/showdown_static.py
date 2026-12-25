@@ -43,8 +43,10 @@ CORE_WATCH_PATHS: tuple[str, ...] = (
 POKEAPI_I18N_FILES: dict[str, str] = {
     "pokemon_species_names.csv": "data/v2/csv/pokemon_species_names.csv",
     "move_names.csv": "data/v2/csv/move_names.csv",
+    "move_flavor_text.csv": "data/v2/csv/move_flavor_text.csv",
     "item_names.csv": "data/v2/csv/item_names.csv",
     "ability_names.csv": "data/v2/csv/ability_names.csv",
+    "ability_flavor_text.csv": "data/v2/csv/ability_flavor_text.csv",
 }
 
 USER_AGENT = "pokemon-master/0.1 (+https://github.com/xinkaifu/pokemon_master)"

@@ -577,9 +577,17 @@ select {
 
 .ability-desc {
   width: 100%;
-  font-size: 12px;
-  color: var(--ink-secondary);
+  font-size: 13px;
+  color: var(--ink-primary);
   margin-top: 2px;
+  line-height: 1.5;
+}
+
+.ability-desc-en {
+  width: 100%;
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.4;
 }
 
 /* Defensive Matchups */
@@ -985,8 +993,19 @@ select {
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: 6px;
-  padding: 4px 8px;
+  padding: 5px 9px;
   font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+}
+
+.move-chip:hover {
+  border-color: var(--accent-primary);
+  background: var(--bg-elevated);
+}
+
+.move-chip:active {
+  transform: scale(0.98);
 }
 
 .move-chip-name {
@@ -1024,6 +1043,208 @@ select {
 .empty-note {
   font-size: 12px;
   color: var(--ink-muted);
+}
+
+/* Desktop Instant Hover Preview Box (fixed slot above/below move groups so it never clips or jitters) */
+.move-hover-preview {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.move-hover-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.move-hover-desc {
+  font-size: 13px;
+  color: var(--ink-primary);
+  line-height: 1.45;
+}
+
+.move-hover-hint {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Clickable Full Movepool Rows */
+.moves-table tbody tr.move-row-clickable {
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.moves-table tbody tr.move-row-clickable:hover {
+  background: var(--bg-subtle);
+}
+
+/* Move Detail Modal (Desktop) / Bottom Sheet (Mobile) */
+.move-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(15, 18, 24, 0.55);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.move-modal-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--bg-surface);
+  border-top-left-radius: 18px;
+  border-top-right-radius: 18px;
+  border: 1px solid var(--border-strong);
+  border-bottom: none;
+  padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.move-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.move-modal-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.move-modal-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.move-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.move-modal-en {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.move-modal-close {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.move-modal-close:hover {
+  color: var(--ink-primary);
+  border-color: var(--border-strong);
+}
+
+.move-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.move-stat-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.move-stat-box-label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.move-stat-box-val {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.move-detail-desc-zh {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.move-detail-desc-en {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  padding: 0 2px;
+}
+
+.move-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.wiki-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.wiki-link-btn:hover {
+  text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+  .move-modal-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+
+  .move-modal-card {
+    border-radius: var(--radius-lg);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 20px 22px;
+  }
 }
 
 /* Full Movepool Table */

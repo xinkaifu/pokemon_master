@@ -5,6 +5,7 @@ export interface AbilityItem {
   id: string
   zh: string
   en: string
+  descZh: string
   desc: string
 }
 
@@ -58,6 +59,7 @@ export interface MoveEntry {
   pri: number
   spread: boolean
   tags: string[]
+  descZh: string
   desc: string
 }
 

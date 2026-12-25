@@ -91,10 +91,12 @@ export default function App() {
     spe: 32,
   })
 
-  // Full movepool state
+  // Full movepool & interactive move detail state
   const [showFullMoves, setShowFullMoves] = useState(false)
   const [moveCatFilter, setMoveCatFilter] = useState<'ALL' | 'P' | 'S' | 'St'>('ALL')
   const [moveSearch, setMoveSearch] = useState('')
+  const [hoveredMove, setHoveredMove] = useState<{ id: string; mv: MoveEntry } | null>(null)
+  const [selectedMove, setSelectedMove] = useState<{ id: string; mv: MoveEntry } | null>(null)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -105,7 +107,7 @@ export default function App() {
     }
   }, [theme])
 
-  // Global `/` shortcut to focus search
+  // Global `/` shortcut to focus search & Escape to close overlays
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (
@@ -118,6 +120,7 @@ export default function App() {
         searchInputRef.current?.select()
       } else if (e.key === 'Escape') {
         setDropdownOpen(false)
+        setSelectedMove(null)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -150,6 +153,8 @@ export default function App() {
     setHighlightIdx(0)
     setMoveSearch('')
     setMoveCatFilter('ALL')
+    setHoveredMove(null)
+    setSelectedMove(null)
 
     // Auto-select sensible default nature for the newly chosen species
     const [, atk, , spa] = sp.bs
@@ -427,7 +432,8 @@ export default function App() {
                   </span>
                   <span className="ability-name">{ab.zh}</span>
                   <span className="ability-en">{ab.en}</span>
-                  {ab.desc && <span className="ability-desc">{ab.desc}</span>}
+                  {ab.descZh && <span className="ability-desc">{ab.descZh}</span>}
+                  {ab.desc && <span className="ability-desc-en">{ab.desc}</span>}
                 </div>
               ))}
             </div>
@@ -698,8 +704,42 @@ export default function App() {
         <div className="col-stack">
           <section className="card" aria-label="VGC 实战高危招式速查">
             <div className="section-header">
-              <h2 className="section-title">实战高危招式快筛（Champions 独立技能池）</h2>
+              <h2 className="section-title">实战高危招式快筛（悬停预览 · 点击看详情）</h2>
               <span className="section-sub">共 {moveGroups.allList.length} 合法招式</span>
+            </div>
+
+            <div className="move-hover-preview" aria-live="polite">
+              {hoveredMove ? (
+                <>
+                  <div className="move-hover-top">
+                    <span className={`type-badge sm type-${hoveredMove.mv.t}`}>
+                      {hoveredMove.mv.tZh}
+                    </span>
+                    <strong>{hoveredMove.mv.zh}</strong>
+                    <span className="move-chip-meta">{hoveredMove.mv.en}</span>
+                    <span className="move-chip-meta mono">
+                      {hoveredMove.mv.cat === 'P'
+                        ? '物攻'
+                        : hoveredMove.mv.cat === 'S'
+                          ? '特攻'
+                          : '变化'}
+                      {' · '}
+                      威力 {hoveredMove.mv.bp > 0 ? hoveredMove.mv.bp : '—'}
+                      {' · '}
+                      命中 {hoveredMove.mv.acc === null ? '必中' : `${hoveredMove.mv.acc}%`}
+                      {' · '}
+                      {hoveredMove.mv.pp}PP
+                    </span>
+                  </div>
+                  <div className="move-hover-desc">
+                    {hoveredMove.mv.descZh || hoveredMove.mv.desc}
+                  </div>
+                </>
+              ) : (
+                <span className="move-hover-hint">
+                  鼠标悬停任意招式标签即时预览中文用途，点击可打开完整详情与神奇宝贝百科链接。
+                </span>
+              )}
             </div>
 
             <div className="tactical-groups">
@@ -717,7 +757,14 @@ export default function App() {
                 ) : (
                   <div className="move-chips">
                     {moveGroups.priority.map(({ id, mv }) => (
-                      <div key={id} className="move-chip" title={`${mv.en} — ${mv.desc}`}>
+                      <button
+                        key={id}
+                        type="button"
+                        className="move-chip"
+                        onMouseEnter={() => setHoveredMove({ id, mv })}
+                        onFocus={() => setHoveredMove({ id, mv })}
+                        onClick={() => setSelectedMove({ id, mv })}
+                      >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.pri > 0 && (
@@ -725,7 +772,7 @@ export default function App() {
                         )}
                         {mv.bp > 0 && <span className="move-chip-meta mono">{mv.bp}</span>}
                         {mv.mod && <span className="move-chip-badge mod">改</span>}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -745,12 +792,19 @@ export default function App() {
                 ) : (
                   <div className="move-chips">
                     {moveGroups.speed.map(({ id, mv }) => (
-                      <div key={id} className="move-chip" title={`${mv.en} — ${mv.desc}`}>
+                      <button
+                        key={id}
+                        type="button"
+                        className="move-chip"
+                        onMouseEnter={() => setHoveredMove({ id, mv })}
+                        onFocus={() => setHoveredMove({ id, mv })}
+                        onClick={() => setSelectedMove({ id, mv })}
+                      >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -770,10 +824,17 @@ export default function App() {
                 ) : (
                   <div className="move-chips">
                     {moveGroups.protect.map(({ id, mv }) => (
-                      <div key={id} className="move-chip" title={`${mv.en} — ${mv.desc}`}>
+                      <button
+                        key={id}
+                        type="button"
+                        className="move-chip"
+                        onMouseEnter={() => setHoveredMove({ id, mv })}
+                        onFocus={() => setHoveredMove({ id, mv })}
+                        onClick={() => setSelectedMove({ id, mv })}
+                      >
                         <span className="move-chip-name">{mv.zh}</span>
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -793,12 +854,19 @@ export default function App() {
                 ) : (
                   <div className="move-chips">
                     {moveGroups.disrupt.map(({ id, mv }) => (
-                      <div key={id} className="move-chip" title={`${mv.en} — ${mv.desc}`}>
+                      <button
+                        key={id}
+                        type="button"
+                        className="move-chip"
+                        onMouseEnter={() => setHoveredMove({ id, mv })}
+                        onFocus={() => setHoveredMove({ id, mv })}
+                        onClick={() => setSelectedMove({ id, mv })}
+                      >
                         <span className={`type-badge sm type-${mv.t}`}>{mv.tZh}</span>
                         <span className="move-chip-name">{mv.zh}</span>
                         {mv.spread && <span className="move-chip-badge aoe">AOE</span>}
                         <span className="move-chip-meta mono">{mv.pp}PP</span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -852,7 +920,7 @@ export default function App() {
                 <table className="moves-table">
                   <thead>
                     <tr>
-                      <th>招式</th>
+                      <th>招式（点击看说明）</th>
                       <th>属性</th>
                       <th className="r">威力</th>
                       <th className="r">命中</th>
@@ -861,7 +929,12 @@ export default function App() {
                   </thead>
                   <tbody>
                     {filteredFullMoves.map(({ id, mv }) => (
-                      <tr key={id}>
+                      <tr
+                        key={id}
+                        className="move-row-clickable"
+                        onMouseEnter={() => setHoveredMove({ id, mv })}
+                        onClick={() => setSelectedMove({ id, mv })}
+                      >
                         <td>
                           <strong>{mv.zh}</strong>
                           {mv.spread && (
@@ -904,6 +977,105 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {selectedMove && (
+        <div
+          className="move-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedMove.mv.zh} 招式详情`}
+          onClick={() => setSelectedMove(null)}
+        >
+          <div className="move-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="move-modal-header">
+              <div className="move-modal-title-wrap">
+                <div className="move-modal-title-row">
+                  <span className={`type-badge type-${selectedMove.mv.t}`}>
+                    {selectedMove.mv.tZh}
+                  </span>
+                  <h3 className="move-modal-title">{selectedMove.mv.zh}</h3>
+                  <span className="fact-chip">
+                    {selectedMove.mv.cat === 'P'
+                      ? '物理'
+                      : selectedMove.mv.cat === 'S'
+                        ? '特殊'
+                        : '变化'}
+                  </span>
+                  {selectedMove.mv.spread && <span className="move-chip-badge aoe">双打 AOE</span>}
+                  {selectedMove.mv.mod && (
+                    <span className="move-chip-badge mod">
+                      Champions 威力改动（原 {selectedMove.mv.origBp}）
+                    </span>
+                  )}
+                </div>
+                <span className="move-modal-en">{selectedMove.mv.en}</span>
+              </div>
+              <button
+                type="button"
+                className="move-modal-close"
+                aria-label="关闭招式详情"
+                onClick={() => setSelectedMove(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="move-stat-grid">
+              <div className="move-stat-box">
+                <span className="move-stat-box-label">威力</span>
+                <span className="move-stat-box-val mono">
+                  {selectedMove.mv.bp > 0 ? selectedMove.mv.bp : '—'}
+                </span>
+              </div>
+              <div className="move-stat-box">
+                <span className="move-stat-box-label">命中</span>
+                <span className="move-stat-box-val mono">
+                  {selectedMove.mv.acc === null ? '必中' : `${selectedMove.mv.acc}%`}
+                </span>
+              </div>
+              <div className="move-stat-box">
+                <span className="move-stat-box-label">实机 PP</span>
+                <span className="move-stat-box-val mono">{selectedMove.mv.pp}</span>
+              </div>
+              <div className="move-stat-box">
+                <span className="move-stat-box-label">先制度</span>
+                <span className="move-stat-box-val mono">
+                  {selectedMove.mv.pri > 0 ? `+${selectedMove.mv.pri}` : selectedMove.mv.pri}
+                </span>
+              </div>
+            </div>
+
+            <div className="move-detail-desc-zh">
+              {selectedMove.mv.descZh || '暂无中文描述'}
+            </div>
+
+            {selectedMove.mv.desc && (
+              <div className="move-detail-desc-en">
+                <strong>Showdown 精确机制：</strong>
+                {selectedMove.mv.desc}
+              </div>
+            )}
+
+            <div className="move-modal-footer">
+              <a
+                className="wiki-link-btn"
+                href={`https://wiki.52poke.com/wiki/${encodeURIComponent(selectedMove.mv.zh)}（招式）`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                查看神奇宝贝百科详细判定 ↗
+              </a>
+              <button
+                type="button"
+                className="theme-btn"
+                onClick={() => setSelectedMove(null)}
+              >
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

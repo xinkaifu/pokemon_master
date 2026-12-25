@@ -233,7 +233,7 @@ def export_web_json(
         ab_map = {
             r["ability_id"]: r
             for r in dex._query_pl(
-                "SELECT ability_id, name_zh, name_en, short_desc FROM abilities"
+                "SELECT ability_id, name_zh, name_en, short_desc_zh, short_desc FROM abilities"
             ).to_dicts()
         }
         it_map = {
@@ -265,7 +265,7 @@ def export_web_json(
             SELECT move_id, name_zh, name_en, type, type_zh, category,
                    base_power, base_power_gen9_orig, is_power_modified,
                    accuracy, always_hits, champions_pp, priority, target,
-                   is_spread_doubles, short_desc
+                   is_spread_doubles, short_desc_zh, short_desc
             FROM moves
             WHERE is_champions_legal = TRUE
             """
@@ -291,6 +291,7 @@ def export_web_json(
                 "pri": int(r["priority"]),
                 "spread": bool(r["is_spread_doubles"]),
                 "tags": _classify_move_tags(r),
+                "descZh": r["short_desc_zh"] or "",
                 "desc": r["short_desc"] or "",
             }
 
@@ -349,6 +350,7 @@ def export_web_json(
                             "id": aid,
                             "zh": ab["name_zh"],
                             "en": ab["name_en"],
+                            "descZh": ab["short_desc_zh"] or "",
                             "desc": ab["short_desc"] or "",
                         }
                     )
