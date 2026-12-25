@@ -11,3 +11,7 @@ data/*.duckdb
 data/*.duckdb.wal
 data/clean/
 data/gold/
+
+# Web app build outputs & dependencies
+web/node_modules/
+web/dist/

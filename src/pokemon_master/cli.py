@@ -532,5 +532,22 @@ def cmd_daily_check(
         console.print(report_md)
 
 
+@app.command("export-web")
+def cmd_export_web(
+    db_path: Path = typer.Option(DEFAULT_DB_PATH, "--db"),
+    out_path: Path = typer.Option(Path("web/src/data/champions_dex.json"), "--out", "-o"),
+) -> None:
+    """导出精简中文静态 JSON 数据包供实战速查 Web App 使用。"""
+    from pokemon_master.export_web import export_web_json
+
+    _ensure_db(db_path).close()
+    bundle = export_web_json(db_path=db_path, out_path=out_path)
+    size_kb = out_path.stat().st_size / 1024
+    console.print(
+        f"[bold green]✓ 已导出 Web 静态数据包:[/bold green] {out_path} "
+        f"({size_kb:.1f} KB | 合法形态 {bundle['meta']['speciesCount']} 个 | 合法招式 {bundle['meta']['movesCount']} 个)"
+    )
+
+
 if __name__ == "__main__":
     app()
