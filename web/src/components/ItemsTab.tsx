@@ -1,6 +1,10 @@
 import { useMemo, useState, type SyntheticEvent } from 'react'
 import type { ItemEntry, SpeciesEntry } from '../types'
-import { getFallbackSpriteUrl, getHomeSpriteUrl } from '../utils/championsMath'
+import {
+  getFallbackSpriteUrl,
+  getHomeSpriteUrl,
+  getItemSpritePosition,
+} from '../utils/championsMath'
 
 interface ItemsTabProps {
   items: ItemEntry[]
@@ -123,9 +127,17 @@ export function ItemsTab({ items, speciesById, onJumpToSpecies }: ItemsTabProps)
             return (
               <article key={it.id} className="item-card">
                 <div className="item-card-top">
-                  <div className="item-card-titles">
-                    <h2 className="item-card-zh">{it.zh}</h2>
-                    <span className="item-card-en">{it.en}</span>
+                  <div className="item-card-identity">
+                    <div className="item-icon-box" aria-hidden="true">
+                      <span
+                        className="item-sprite-icon"
+                        style={{ backgroundPosition: getItemSpritePosition(it.sn) }}
+                      />
+                    </div>
+                    <div className="item-card-titles">
+                      <h2 className="item-card-zh">{it.zh}</h2>
+                      <span className="item-card-en">{it.en}</span>
+                    </div>
                   </div>
                   <div className="item-card-badges">
                     <span className={`item-cat-badge ${it.cat}`}>{CAT_LABELS[it.cat]}</span>

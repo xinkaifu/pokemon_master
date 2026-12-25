@@ -13,6 +13,7 @@ import {
   calcStatLv50,
   getFallbackSpriteUrl,
   getHomeSpriteUrl,
+  getItemSpritePosition,
   searchSpecies,
   weightMovePower,
   type SpeedModKey,
@@ -493,7 +494,14 @@ export default function App() {
                   </div>
                   {species.reqItem && (
                     <div>
-                      <span className="mega-item-badge">Mega石 · {species.reqItem.zh}</span>
+                      <span className="mega-item-badge">
+                        <span
+                          className="item-sprite-icon sm"
+                          style={{ backgroundPosition: getItemSpritePosition(species.reqItem.sn) }}
+                          aria-hidden="true"
+                        />
+                        Mega石 · {species.reqItem.zh}
+                      </span>
                     </div>
                   )}
                 </div>

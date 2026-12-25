@@ -403,6 +403,7 @@ def build_champions_tables(raw_dir: Path) -> dict[str, Any]:
                 "mega_evolves_from": mega_from,
                 "mega_evolves_to": mega_to,
                 "fling_power": fling_power,
+                "sprite_num": int(merged.get("spritenum") or 0),
                 "is_champions_legal": is_legal,
                 "is_nonstandard": str(nonstd) if nonstd is not None else None,
                 "short_desc_zh": item_desc_zh_map.get(it_id),

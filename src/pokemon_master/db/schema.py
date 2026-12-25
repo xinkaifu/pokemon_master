@@ -44,6 +44,7 @@ CREATE OR REPLACE TABLE items (
     mega_evolves_from VARCHAR,
     mega_evolves_to VARCHAR,
     fling_power INTEGER,
+    sprite_num INTEGER,
     is_champions_legal BOOLEAN NOT NULL,
     is_nonstandard VARCHAR,
     short_desc_zh VARCHAR,

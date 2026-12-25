@@ -13,6 +13,7 @@ export interface ReqItem {
   id: string
   zh: string
   en: string
+  sn: number
 }
 
 export interface WeakBuckets {
@@ -73,6 +74,7 @@ export interface ItemEntry {
   megaFrom: string | null
   megaTo: string | null
   fling: number | null
+  sn: number
   descZh: string
   desc: string
   q: string

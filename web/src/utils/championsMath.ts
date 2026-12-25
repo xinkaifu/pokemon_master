@@ -79,6 +79,13 @@ export function getFallbackSpriteUrl(sp: Pick<SpeciesEntry, 'baseId' | 'forme'>)
   return `https://play.pokemonshowdown.com/sprites/gen5/${getSpriteSlug(sp)}.png`
 }
 
+/** Compute CSS backgroundPosition for Showdown's 16x48 (24x24px) itemicons-sheet.png. */
+export function getItemSpritePosition(spriteNum: number): string {
+  const col = spriteNum % 16
+  const row = Math.floor(spriteNum / 16)
+  return `-${col * 24}px -${row * 24}px`
+}
+
 /** Rank species matches for instant Chinese / English / Pinyin search. */
 export function searchSpecies(allSpecies: SpeciesEntry[], rawQuery: string, limit = 12): SpeciesEntry[] {
   const q = rawQuery.trim().toLowerCase().replace(/[\s\-_.'’]/g, '')

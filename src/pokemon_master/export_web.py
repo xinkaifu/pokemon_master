@@ -238,7 +238,9 @@ def export_web_json(
         }
         it_map = {
             r["item_id"]: r
-            for r in dex._query_pl("SELECT item_id, name_zh, name_en FROM items").to_dicts()
+            for r in dex._query_pl(
+                "SELECT item_id, name_zh, name_en, sprite_num FROM items"
+            ).to_dicts()
         }
 
         # Load defensive type effectiveness
@@ -301,7 +303,7 @@ def export_web_json(
         legal_items_df = dex._query_pl(
             """
             SELECT item_id, name_zh, name_en, is_mega_stone,
-                   mega_evolves_from, mega_evolves_to, fling_power,
+                   mega_evolves_from, mega_evolves_to, fling_power, sprite_num,
                    short_desc_zh, short_desc
             FROM items
             WHERE is_champions_legal = TRUE
@@ -326,6 +328,7 @@ def export_web_json(
                     "megaFrom": r["mega_evolves_from"],
                     "megaTo": r["mega_evolves_to"],
                     "fling": int(r["fling_power"]) if r["fling_power"] is not None else None,
+                    "sn": int(r["sprite_num"] or 0),
                     "descZh": r["short_desc_zh"] or "",
                     "desc": r["short_desc"] or "",
                     "q": f"{r['name_zh'].lower()} {r['name_en'].lower()} {r['item_id']} {py_full} {py_init}",
@@ -395,7 +398,12 @@ def export_web_json(
             req_item = None
             if r.get("required_item_id") and r["required_item_id"] in it_map:
                 it = it_map[r["required_item_id"]]
-                req_item = {"id": it["item_id"], "zh": it["name_zh"], "en": it["name_en"]}
+                req_item = {
+                    "id": it["item_id"],
+                    "zh": it["name_zh"],
+                    "en": it["name_en"],
+                    "sn": int(it["sprite_num"] or 0),
+                }
 
             # Search string: ZH + EN + pinyin full + pinyin initials + player aliases
             py_full, py_init = _pinyin_tokens(r["name_zh"])
