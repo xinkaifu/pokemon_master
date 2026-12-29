@@ -5,6 +5,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
+import shutil
+import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -53,12 +56,36 @@ POKEAPI_I18N_FILES: dict[str, str] = {
 USER_AGENT = "pokemon-master/0.1 (+https://github.com/xinkaifu/pokemon_master)"
 
 
+def _get_github_headers() -> dict[str, str]:
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/vnd.github.v3+json",
+    }
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if not token and shutil.which("gh"):
+        try:
+            res = subprocess.run(
+                ["gh", "auth", "token"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                token = res.stdout.strip()
+        except Exception:
+            pass
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 async def _fetch_latest_commit_sha(client: httpx.AsyncClient, repo: str) -> str:
     """Resolve latest default-branch commit SHA on GitHub, falling back to `'master'`."""
     try:
         resp = await client.get(
             f"https://api.github.com/repos/{repo}/commits/master",
-            headers={"Accept": "application/vnd.github.v3+json"},
+            headers=_get_github_headers(),
         )
         if resp.status_code == 200:
             sha = resp.json().get("sha")
@@ -71,10 +98,7 @@ async def _fetch_latest_commit_sha(client: httpx.AsyncClient, repo: str) -> str:
 
 def fetch_upstream_status(baseline_commit: str | None = None) -> dict:
     """Query GitHub for latest Showdown master commit and whether core data paths changed."""
-    headers = {
-        "User-Agent": USER_AGENT,
-        "Accept": "application/vnd.github.v3+json",
-    }
+    headers = _get_github_headers()
     with httpx.Client(
         headers=headers, timeout=httpx.Timeout(20.0), follow_redirects=True
     ) as client:
