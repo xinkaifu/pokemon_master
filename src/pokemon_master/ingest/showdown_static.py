@@ -155,10 +155,19 @@ async def _download_one(
     key: str,
     url: str,
     dest: Path,
+    fallback_url: str | None = None,
+    fallback_headers: dict[str, str] | None = None,
 ) -> tuple[str, dict[str, str | int]]:
     async with sem:
-        resp = await client.get(url)
-        resp.raise_for_status()
+        try:
+            resp = await client.get(url)
+            resp.raise_for_status()
+        except (httpx.ConnectError, httpx.RequestError, httpx.HTTPStatusError):
+            if fallback_url:
+                resp = await client.get(fallback_url, headers=fallback_headers or {})
+                resp.raise_for_status()
+            else:
+                raise
         content = resp.content
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(content)
@@ -191,6 +200,9 @@ async def sync_showdown_raw_async(
         return json.loads(manifest_path.read_text(encoding="utf-8"))
 
     sem = asyncio.Semaphore(8)
+    api_headers = dict(_get_github_headers())
+    api_headers["Accept"] = "application/vnd.github.v3.raw"
+
     async with httpx.AsyncClient(
         headers={"User-Agent": USER_AGENT},
         timeout=httpx.Timeout(30.0),
@@ -200,7 +212,18 @@ async def sync_showdown_raw_async(
         tasks = []
         for local_name, remote_path in SHOWDOWN_FILES.items():
             url = f"https://raw.githubusercontent.com/{SHOWDOWN_REPO}/{resolved_ref}/{remote_path}"
-            tasks.append(_download_one(client, sem, local_name, url, raw_dir / local_name))
+            fallback_url = f"https://api.github.com/repos/{SHOWDOWN_REPO}/contents/{remote_path}?ref={resolved_ref}"
+            tasks.append(
+                _download_one(
+                    client,
+                    sem,
+                    local_name,
+                    url,
+                    raw_dir / local_name,
+                    fallback_url=fallback_url,
+                    fallback_headers=api_headers,
+                )
+            )
         for local_name, remote_path in POKEAPI_I18N_FILES.items():
             # Reuse cached PokeAPI CSVs if present and not forcing full refresh
             local_csv = raw_dir / local_name
@@ -222,7 +245,18 @@ async def sync_showdown_raw_async(
                 )
             else:
                 url = f"https://raw.githubusercontent.com/{POKEAPI_REPO}/master/{remote_path}"
-                tasks.append(_download_one(client, sem, local_name, url, local_csv))
+                fallback_url = f"https://api.github.com/repos/{POKEAPI_REPO}/contents/{remote_path}?ref=master"
+                tasks.append(
+                    _download_one(
+                        client,
+                        sem,
+                        local_name,
+                        url,
+                        local_csv,
+                        fallback_url=fallback_url,
+                        fallback_headers=api_headers,
+                    )
+                )
 
         results = await asyncio.gather(*tasks)
 
